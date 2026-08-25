@@ -37,6 +37,7 @@ class AuthController extends Controller
                 $user = User::create([
                     'organization_id' => $org->id,
                     'name'            => $request->name,
+                    'phone'           => $request->phone,
                     'email'           => $request->email,
                     'password'        => Hash::make($request->password),
                     'usertype'        => 'Admin',
@@ -111,4 +112,15 @@ class AuthController extends Controller
             ? response()->json(['message' => 'Password reset successfully.'])
             : response()->json(['error' => 'Unable to reset password.'], 400);
     }
+  /**
+ * Return JWT token response.
+ */
+   protected function respondWithToken(string $token): JsonResponse
+   {
+       return response()->json([
+        'access_token' => $token,
+        'token_type'   => 'bearer',
+        'expires_in'   => auth('api')->factory()->getTTL() * 60,
+    ]);
+}  
 }
