@@ -21,67 +21,64 @@ class AuthController extends Controller
      * Register a new Organization and its first Admin User.
      * Also seeds default accounting categories.
      */
-    public function register(RegisterRequest $request): JsonResponse
-    {
-        try {
-            return DB::transaction(function () use ($request) {
-                // 1. Create the Organization (Tenant)
-                $org = Organization::create([
-                    'title'   => $request->company_name,
-                    'email'   => $request->company_email,
-                    'phone'   => $request->phone ?? null,
-                    'address' => $request->address ?? null,
-                ]);
+   public function register(RegisterRequest $request): JsonResponse
+{
+    try {
+        return DB::transaction(function () use ($request) {
+            $org = Organization::create([
+                'title'   => $request->company_name,
+                'email'   => $request->company_email,
+                'phone'   => $request->phone ?? null,
+                'address' => $request->address ?? null,
+            ]);
 
-                // 2. Create the Admin User for this Organization
-                $user = User::create([
+            $user = User::create([
+                'organization_id' => $org->id,
+                'name'            => $request->name,
+                'phone'           => $request->phone,
+                'email'           => $request->email,
+                'password'        => Hash::make($request->password),
+                'usertype'        => 'Admin',
+                'status'          => 'active',
+            ]);
+
+            $defaultMasters = ['Assets', 'Liabilities', 'Equity', 'Revenue', 'Expenses'];
+            foreach ($defaultMasters as $masterName) {
+                AccountingMaster::create([
                     'organization_id' => $org->id,
-                    'name'            => $request->name,
-                    'phone'           => $request->phone,
-                    'email'           => $request->email,
-                    'password'        => Hash::make($request->password),
-                    'usertype'        => 'Admin',
-                    'status'          => 'active',
+                    'name'            => $masterName,
                 ]);
+            }
 
-                // 3. Seed Default Accounting Masters for the new tenant
-                $defaultMasters = ['Assets', 'Liabilities', 'Equity', 'Revenue', 'Expenses'];
-                foreach ($defaultMasters as $masterName) {
-                    AccountingMaster::create([
-                        'organization_id' => $org->id,
-                        'name'            => $masterName,
-                    ]);
-                }
+            // NOTE: no auth('api')->login($user) here anymore — no token issued at registration.
 
-                // 4. Generate JWT Token
-                $token = auth('api')->login($user);
-
-                return $this->respondWithToken($token);
-            });
-        } catch (\Exception $e) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Registration failed: ' . $e->getMessage()
-            ], 500);
-        }
+            return $this->success([
+                'id'     => $user->id,
+                'name'   => $user->name,
+                'email'  => $user->email,
+                'phone'  => $user->phone,
+                'user_type' => $user->usertype,
+                'status' => $user->status,
+            ], 'Staff account registered successfully.', 201);
+        });
+    } catch (\Exception $e) {
+        return $this->error('Something went wrong. Please try again later.', 500);
     }
-
-    /**
-     * Authenticate user and return JWT token.
-     */
+}
     public function login(LoginRequest $request): JsonResponse
-    {
-        $credentials = $request->validated();
+{
+    $credentials = $request->validated();
 
-        if (!$token = auth('api')->attempt($credentials)) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Invalid email or password'
-            ], 401);
-        }
-
-        return $this->respondWithToken($token);
+    if (!$token = auth('api')->attempt($credentials)) {
+        return $this->error('Invalid email or password.', 401);
     }
+
+    return $this->success([
+        'access_token' => $token,
+        'token_type'   => 'bearer',
+        'expires_in'   => auth('api')->factory()->getTTL() * 60,
+    ], 'Login successful.');
+}
 
     /**
      * Send password reset link.
