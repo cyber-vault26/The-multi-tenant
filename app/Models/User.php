@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable implements JWTSubject 
 {
-    use HasAuditColumns, Notifiable, Notifiable;
+    use HasAuditColumns, Notifiable;
 
     protected $fillable = [
         'organization_id', 

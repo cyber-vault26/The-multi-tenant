@@ -25,7 +25,7 @@ Route::prefix('v1')->group(function () {
             
             // 1. Accounting Masters (Assets, Liabilities, etc.)
             Route::get('/masters', [AccountingMasterController::class, 'index']);
-
+            Route::post('/masters', [AccountingMasterController::class, 'store']);
             // 2. Accounting Submains (Current Assets, etc.)
             Route::get('/submains', [AccountingSubmainController::class, 'index']);
             Route::post('/submains', [AccountingSubmainController::class, 'store']);

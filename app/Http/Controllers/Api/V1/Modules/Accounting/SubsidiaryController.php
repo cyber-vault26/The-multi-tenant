@@ -3,29 +3,32 @@
 namespace App\Http\Controllers\Api\V1\Modules\Accounting;
 
 use App\Http\Controllers\Controller;
+use App\Models\Modules\Accounting\Subsidiary;
 use Illuminate\Http\Request;
 
 class SubsidiaryController extends Controller
 {
-    /**
-     * Display a listing of subsidiaries.
-     */
     public function index()
     {
         return response()->json([
-            'message' => 'Subsidiaries retrieved successfully',
-            'data' => [],
+            'status' => 'success',
+            'data'   => Subsidiary::all(),
         ]);
     }
 
-    /**
-     * Store a newly created subsidiary.
-     */
     public function store(Request $request)
     {
+        $validated = $request->validate([
+            'name'      => 'required|string|max:255',
+            'ledger_id' => 'required|exists:ledgers,id',
+            'type'      => 'required|in:supplier,customer,staff,stock,asset,others,saving,loan',
+        ]);
+
+        $subsidiary = Subsidiary::create($validated);
+
         return response()->json([
-            'message' => 'Subsidiary store endpoint reached',
-            'data' => $request->all(),
+            'status' => 'success',
+            'data'   => $subsidiary,
         ], 201);
     }
 }
