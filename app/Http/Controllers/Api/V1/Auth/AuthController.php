@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\RegisterStaffRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
@@ -64,7 +65,29 @@ class AuthController extends Controller
     } catch (\Exception $e) {
         return $this->error('Something went wrong. Please try again later.', 500);
     }
+   }
+  public function registerStaff(RegisterStaffRequest $request): JsonResponse
+{
+    $user = User::create([
+        'organization_id' => auth('api')->user()->organization_id, // ← pulled from the logged-in admin, never from the request body
+        'name'     => $request->name,
+        'phone'    => $request->phone,
+        'email'    => $request->email,
+        'password' => Hash::make($request->password),
+        'usertype' => $request->user_type,
+        'status'   => 'active',
+    ]);
+
+    return $this->success([
+        'id'        => $user->id,
+        'name'      => $user->name,
+        'email'     => $user->email,
+        'phone'     => $user->phone,
+        'user_type' => $user->usertype,
+        'status'    => $user->status,
+    ], 'Staff account registered successfully.', 201);
 }
+
     public function login(LoginRequest $request): JsonResponse
 {
     $credentials = $request->validated();

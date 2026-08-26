@@ -20,6 +20,7 @@ Route::prefix('v1')->group(function () {
 
     // Protected Accounting Routes (Require JWT Token)
     Route::middleware('auth:api')->group(function () {
+	    Route::post('/auth/register-staff', [AuthController::class, 'registerStaff']);
         
         Route::prefix('accounting')->group(function () {
             
