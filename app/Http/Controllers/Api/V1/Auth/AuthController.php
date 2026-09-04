@@ -1,10 +1,10 @@
+
 <?php
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Http\Requests\Auth\RegisterStaffRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
@@ -51,57 +51,60 @@ class AuthController extends Controller
                 ]);
             }
 
-            // NOTE: no auth('api')->login($user) here anymore — no token issued at registration.
-
-            return $this->success([
-                'id'     => $user->id,
-                'name'   => $user->name,
-                'email'  => $user->email,
-                'phone'  => $user->phone,
-                'user_type' => $user->usertype,
-                'status' => $user->status,
-            ], 'Staff account registered successfully.', 201);
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Organization registered successfully. Please log in to continue.',
+                'data' => [
+                    'id'     => $user->id,
+                    'name'   => $user->name,
+                    'email'  => $user->email,
+                    'phone'  => $user->phone,
+                    'user_type' => $user->usertype,
+                    'status' => $user->status,
+                ],
+            ], 201);
         });
     } catch (\Exception $e) {
-        return $this->error('Something went wrong. Please try again later.', 500);
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Something went wrong. Please try again later.',
+        ], 500);
     }
-   }
-  public function registerStaff(RegisterStaffRequest $request): JsonResponse
-{
-    $user = User::create([
-        'organization_id' => auth('api')->user()->organization_id, // ← pulled from the logged-in admin, never from the request body
-        'name'     => $request->name,
-        'phone'    => $request->phone,
-        'email'    => $request->email,
-        'password' => Hash::make($request->password),
-        'usertype' => $request->user_type,
-        'status'   => 'active',
-    ]);
-
-    return $this->success([
-        'id'        => $user->id,
-        'name'      => $user->name,
-        'email'     => $user->email,
-        'phone'     => $user->phone,
-        'user_type' => $user->usertype,
-        'status'    => $user->status,
-    ], 'Staff account registered successfully.', 201);
 }
 
+    /**
+     * Authenticate user and return JWT token.
+     */
     public function login(LoginRequest $request): JsonResponse
-{
-    $credentials = $request->validated();
+    {
+        $credentials = $request->validated();
 
-    if (!$token = auth('api')->attempt($credentials)) {
-        return $this->error('Invalid email or password.', 401);
+        if (!$token = auth('api')->attempt($credentials)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Invalid email or password'
+            ], 401);
+        }
+
+        $user = auth('api')->user();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Login successful.',
+            'data' => [
+                'access_token' => $token,
+                'token_type' => 'bearer',
+                'expires_in' => auth('api')->factory()->getTTL() * 60,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'organization_id' => $user->organization_id,
+                    'role' => $user->usertype,
+                ],
+            ],
+        ], 200);
     }
-
-    return $this->success([
-        'access_token' => $token,
-        'token_type'   => 'bearer',
-        'expires_in'   => auth('api')->factory()->getTTL() * 60,
-    ], 'Login successful.');
-}
 
     /**
      * Send password reset link.
