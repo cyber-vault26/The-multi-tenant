@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Modules\Accounting\Ledger;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\Rule;
 
 class LedgerController extends Controller
 {
@@ -34,7 +35,13 @@ class LedgerController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'submain_id' => 'required|integer|exists:accounting_submains,id',
+            'submain_id' => [
+                'required',
+                'integer',
+                Rule::exists('accounting_submains', 'id')
+                    ->where('organization_id', $request->user()->organization_id)
+                    ->whereNull('deleted_at'),
+            ],
         ]);
 
         $ledger = Ledger::create($validated);
@@ -53,7 +60,14 @@ class LedgerController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
-            'submain_id' => 'sometimes|required|integer|exists:accounting_submains,id',
+            'submain_id' => [
+                'sometimes',
+                'required',
+                'integer',
+                Rule::exists('accounting_submains', 'id')
+                    ->where('organization_id', $request->user()->organization_id)
+                    ->whereNull('deleted_at'),
+            ],
         ]);
 
         $ledger->update($validated);
@@ -77,4 +91,3 @@ class LedgerController extends Controller
         ], 200);
     }
 }
-

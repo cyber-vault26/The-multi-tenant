@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Modules\Accounting\Subsidiary;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\Rule;
 
 class SubsidiaryController extends Controller
 {
@@ -34,7 +35,13 @@ class SubsidiaryController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'ledger_id' => 'required|integer|exists:ledgers,id',
+            'ledger_id' => [
+                'required',
+                'integer',
+                Rule::exists('ledgers', 'id')
+                    ->where('organization_id', $request->user()->organization_id)
+                    ->whereNull('deleted_at'),
+            ],
             'type' => 'required|in:asset,liability,equity,revenue,expense',
         ]);
 
@@ -54,7 +61,14 @@ class SubsidiaryController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
-            'ledger_id' => 'sometimes|required|integer|exists:ledgers,id',
+            'ledger_id' => [
+                'sometimes',
+                'required',
+                'integer',
+                Rule::exists('ledgers', 'id')
+                    ->where('organization_id', $request->user()->organization_id)
+                    ->whereNull('deleted_at'),
+            ],
             'type' => 'sometimes|required|in:asset,liability,equity,revenue,expense',
         ]);
 
@@ -79,4 +93,3 @@ class SubsidiaryController extends Controller
         ], 200);
     }
 }
-
